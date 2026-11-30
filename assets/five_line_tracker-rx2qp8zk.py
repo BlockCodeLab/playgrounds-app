@@ -18,22 +18,20 @@ class FiveLineTracker:
 
     @property
     def device_id(self):
-        return self._i2c.readfrom_mem(
-            self._i2c_address, FiveLineTracker._MEMORY_ADDRESS_DEVICE_ID, 1
-        )[0]
+        return self._i2c.readfrom_mem(self._i2c_address, _MEMORY_ADDRESS_DEVICE_ID, 1)[
+            0
+        ]
 
     @property
     def version(self):
-        return self._i2c.readfrom_mem(
-            self._i2c_address, FiveLineTracker._MEMORY_ADDRESS_VERSION, 1
-        )[0]
+        return self._i2c.readfrom_mem(self._i2c_address, _MEMORY_ADDRESS_VERSION, 1)[0]
 
     @property
     def high_thresholds(self):
         return struct.unpack(
             "<HHHHH",
             self._i2c.readfrom_mem(
-                self._i2c_address, FiveLineTracker._MEMORY_ADDRESS_HIGH_THRESHOLDS, 10
+                self._i2c_address, _MEMORY_ADDRESS_HIGH_THRESHOLDS, 10
             ),
         )
 
@@ -41,7 +39,7 @@ class FiveLineTracker:
     def high_thresholds(self, values: tuple):
         self._i2c.writeto_mem(
             self._i2c_address,
-            FiveLineTracker._MEMORY_ADDRESS_HIGH_THRESHOLDS,
+            _MEMORY_ADDRESS_HIGH_THRESHOLDS,
             struct.pack("<HHHHH", *values),
         )
 
@@ -50,7 +48,7 @@ class FiveLineTracker:
         return struct.unpack(
             "<HHHHH",
             self._i2c.readfrom_mem(
-                self._i2c_address, FiveLineTracker._MEMORY_ADDRESS_LOW_THRESHOLDS, 10
+                self._i2c_address, _MEMORY_ADDRESS_LOW_THRESHOLDS, 10
             ),
         )
 
@@ -58,21 +56,21 @@ class FiveLineTracker:
     def low_thresholds(self, values: tuple):
         self._i2c.writeto_mem(
             self._i2c_address,
-            FiveLineTracker._MEMORY_ADDRESS_LOW_THRESHOLDS,
+            _MEMORY_ADDRESS_LOW_THRESHOLDS,
             struct.pack("<HHHHH", *values),
         )
 
     def high_threshold(self, channel, value):
         self._i2c.writeto_mem(
             self._i2c_address,
-            FiveLineTracker._MEMORY_ADDRESS_HIGH_THRESHOLDS + (channel << 1),
+            _MEMORY_ADDRESS_HIGH_THRESHOLDS + (channel << 1),
             struct.pack("<H", value),
         )
 
     def low_threshold(self, channel, value):
         self._i2c.writeto_mem(
             self._i2c_address,
-            FiveLineTracker._MEMORY_ADDRESS_LOW_THRESHOLDS + (channel << 1),
+            _MEMORY_ADDRESS_LOW_THRESHOLDS + (channel << 1),
             struct.pack("<H", value),
         )
 
@@ -81,14 +79,14 @@ class FiveLineTracker:
         return struct.unpack(
             "<HHHHH",
             self._i2c.readfrom_mem(
-                self._i2c_address, FiveLineTracker._MEMORY_ADDRESS_ANALOG_VALUES, 10
+                self._i2c_address, _MEMORY_ADDRESS_ANALOG_VALUES, 10
             ),
         )
 
     @property
     def digital_values(self):
         return self._i2c.readfrom_mem(
-            self._i2c_address, FiveLineTracker._MEMORY_ADDRESS_DIGITAL_VALUES, 1
+            self._i2c_address, _MEMORY_ADDRESS_DIGITAL_VALUES, 1
         )[0]
 
     def analog_value(self, channel):

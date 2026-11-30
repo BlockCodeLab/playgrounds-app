@@ -31,9 +31,7 @@ class IOExpansion:
 
         @property
         def mode(self):
-            self._i2c.writeto(
-                self._i2c_address, bytes([IOExpansion._ADDRESS_IO_MODE + self._pin])
-            )
+            self._i2c.writeto(self._i2c_address, bytes([_ADDRESS_IO_MODE + self._pin]))
 
             return self._i2c.readfrom(self._i2c_address, 1)[0]
 
@@ -46,14 +44,14 @@ class IOExpansion:
 
             self._i2c.writeto(
                 self._i2c_address,
-                bytes([IOExpansion._ADDRESS_IO_MODE + self._pin, value]),
+                bytes([_ADDRESS_IO_MODE + self._pin, value]),
             )
 
         @property
         def value(self):
             self._i2c.writeto(
                 self._i2c_address,
-                bytes([IOExpansion._ADDRESS_DIGITAL_VALUES + self._pin]),
+                bytes([_ADDRESS_DIGITAL_VALUES + self._pin]),
             )
             return self._i2c.readfrom(self._i2c_address, 1)[0]
 
@@ -61,14 +59,14 @@ class IOExpansion:
         def value(self, value):
             self._i2c.writeto(
                 self._i2c_address,
-                bytes([IOExpansion._ADDRESS_DIGITAL_VALUES + self._pin, value]),
+                bytes([_ADDRESS_DIGITAL_VALUES + self._pin, value]),
             )
 
         @property
         def adc_value(self):
             self._i2c.writeto(
                 self._i2c_address,
-                bytes([IOExpansion._ADDRESS_ANALOG_VALUES + (self._pin << 1)]),
+                bytes([_ADDRESS_ANALOG_VALUES + (self._pin << 1)]),
             )
             return struct.unpack("<H", self._i2c.readfrom(self._i2c_address, 2))[0]
 
@@ -76,7 +74,7 @@ class IOExpansion:
         def pwm_duty(self):
             self._i2c.writeto(
                 self._i2c_address,
-                bytes([IOExpansion._ADDRESS_PWM_DUTY + (self._pin << 1)]),
+                bytes([_ADDRESS_PWM_DUTY + (self._pin << 1)]),
             )
             return struct.unpack("<H", self._i2c.readfrom(self._i2c_address, 2))[0]
 
@@ -84,7 +82,7 @@ class IOExpansion:
         def pwm_duty(self, value):
             self._i2c.writeto(
                 self._i2c_address,
-                bytes([IOExpansion._ADDRESS_PWM_DUTY + (self._pin << 1)])
+                bytes([_ADDRESS_PWM_DUTY + (self._pin << 1)])
                 + struct.pack("<H", round(value)),
             )
 

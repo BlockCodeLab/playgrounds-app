@@ -37,12 +37,12 @@ class DM11:
         # Set the frequency of the PWM signal
         self._i2c.writeto_mem(
             self._i2c_address,
-            DM11._MEM_ADDR_FREQUENCY,
+            _MEM_ADDR_FREQUENCY,
             frequency_hz.to_bytes(2, "little"),
         )
         self._i2c.writeto_mem(
             self._i2c_address,
-            DM11._MEM_ADDR_PWM_DUTY0,
+            _MEM_ADDR_PWM_DUTY0,
             b"\x00" * DM11.PWM_CHANNEL_NUM * 2,
         )
 
@@ -57,6 +57,6 @@ class DM11:
 
         self._i2c.writeto_mem(
             self._i2c_address,
-            DM11._MEM_ADDR_PWM_DUTY0 + (((channel + 2) % DM11.PWM_CHANNEL_NUM) << 1),
+            _MEM_ADDR_PWM_DUTY0 + (((channel + 2) % DM11.PWM_CHANNEL_NUM) << 1),
             duty.to_bytes(2, "little"),
         )

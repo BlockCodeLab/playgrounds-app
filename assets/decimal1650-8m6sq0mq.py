@@ -54,7 +54,7 @@ class Decimal(TM1650):
         number: Digit value, 0-F
         dot: Show decimal point (default False)
         """
-        self[position] = Decimal._NUMBER_TABLE[number] | (dot << 7)
+        self[position] = _NUMBER_TABLE[number] | (dot << 7)
         self.write()
 
     def show_number(
@@ -112,7 +112,7 @@ class Decimal(TM1650):
             display_decimal = (
                 fractional_part_digits != 0 and index == fractional_part_digits
             )
-            self[position] = Decimal._NUMBER_TABLE[int(display_number % base)] | (
+            self[position] = _NUMBER_TABLE[int(display_number % base)] | (
                 display_decimal << 7
             )
             position -= 1
