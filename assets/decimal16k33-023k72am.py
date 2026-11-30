@@ -49,7 +49,7 @@ class Decimal(X16k33):
         Parameters:
         show: True to show colon, False to hide
         """
-        self[Decimal._COLON_POSITION << 1] = 0xFF if show else 0x00
+        self[_COLON_POSITION << 1] = 0xFF if show else 0x00
         self.write()
 
     def show_digit_number(self, position: int, number: int, dot: bool = False) -> None:
@@ -60,9 +60,7 @@ class Decimal(X16k33):
         number: Digit value, 0-F
         dot: Show decimal point (default False)
         """
-        self[self._digit_buffer_position(position)] = Decimal._NUMBER_TABLE[number] | (
-            dot << 7
-        )
+        self[self._digit_buffer_position(position)] = _NUMBER_TABLE[number] | (dot << 7)
         self.write()
 
     def show_number(
@@ -90,7 +88,7 @@ class Decimal(X16k33):
         if base != 10:
             fractional_part_digits = 0
 
-        numeric_digits = Decimal._DIGIT_NUMBER
+        numeric_digits = _DIGIT_NUMBER
 
         is_negative: bool = False
 
@@ -117,18 +115,18 @@ class Decimal(X16k33):
             self._show_error()
             return
 
-        position = Decimal._DIGIT_NUMBER - 1
+        position = _DIGIT_NUMBER - 1
 
         index = 0
         while (
             index <= fractional_part_digits
             or display_number > 0
-            or position == Decimal._DIGIT_NUMBER - 1
+            or position == _DIGIT_NUMBER - 1
         ):
             display_decimal = (
                 fractional_part_digits != 0 and index == fractional_part_digits
             )
-            self[self._digit_buffer_position(position)] = Decimal._NUMBER_TABLE[
+            self[self._digit_buffer_position(position)] = _NUMBER_TABLE[
                 int(display_number % base)
             ] | (display_decimal << 7)
             position -= 1
@@ -158,13 +156,13 @@ class Decimal(X16k33):
             self.show_digit_number(2, 0)
 
     def _show_error(self) -> None:
-        for i in range(Decimal._DIGIT_NUMBER):
+        for i in range(_DIGIT_NUMBER):
             self[self._digit_buffer_position(i)] = 0x40
         self.write()
 
     def _digit_buffer_position(self, digit_position) -> int:
         return (
             digit_position
-            if Decimal._COLON_POSITION < 0 or digit_position < Decimal._COLON_POSITION
+            if _COLON_POSITION < 0 or digit_position < _COLON_POSITION
             else digit_position + 1
         ) << 1
