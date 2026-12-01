@@ -1,7 +1,9 @@
-import { mime } from '@blockcode/utils';
 import { extname } from 'node:path';
-import { MPYBoard, ESP32BLEMPYBoard } from './mpy-board';
+
+import { mime } from '@blockcode/utils';
+
 import { getImageBase64 } from '../lib/image-base64';
+import { ESP32BLEMPYBoard, MPYBoard } from './mpy-board';
 
 export class MPYUtils {
   static async connect(filters, options) {
@@ -65,6 +67,19 @@ export class MPYUtils {
     await board.stop(true);
     await board.enterRawRepl();
     await board.execRaw('import download_screen\n');
+    await board.exitRawRepl();
+  }
+
+  static async launcher(board, id, name) {
+    await board.stop();
+    await board.enterRawRepl();
+    let line = 'from settings import Settings\n';
+    line += 's=Settings("launcher")\n';
+    line += `s.set_str("default","${id}")\n`;
+    line += `s.set_str("${id}","${name}")\n`;
+    line += `s.commit()\n`;
+    line += 'del s';
+    await board.execRaw(line);
     await board.exitRawRepl();
   }
 
