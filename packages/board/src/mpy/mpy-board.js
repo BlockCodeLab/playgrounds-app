@@ -1,6 +1,7 @@
+import { Serial } from '@blockcode/core';
 /* inspired by https://github.com/arduino/micropython.js/blob/main/micropython.js */
 import { sleepMs } from '@blockcode/utils';
-import { Serial } from '@blockcode/core';
+
 import { ESP32BLESerial, SERVICE_UUID } from './ble-serial';
 
 const CTRL_A = '\x01'; // raw repl
@@ -16,6 +17,10 @@ const FILE_CHUNK_SIZE = 80;
 const FILE_CHUNK_SIZE_BLE = 32;
 // const BAUD_RATE = 115200;
 const BAUD_RATE = 460800;
+
+// 重启后等待重连的最长时间及重试间隔
+const RECONNECT_TIMEOUT = 5000;
+const RECONNECT_INTERVAL = 500;
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -91,6 +96,7 @@ export class MPYBoard {
   }
 
   async connect(options = {}) {
+    this._options = options;
     this._baudRate = options.baudRate || BAUD_RATE;
     if (!this.serial) {
       throw new Error('No device specified');
@@ -109,11 +115,34 @@ export class MPYBoard {
     }
   }
 
+  async reconnect(savedInfo) {
+    for (let i = 0; i < 10; i++) {
+      await sleepMs(500);
+      const ports = await navigator.serial.getPorts();
+      const port = ports.find((p) => {
+        const info = p.getInfo();
+        return info.usbVendorId === savedInfo.usbVendorId && info.usbProductId === savedInfo.usbProductId;
+      });
+      if (port) {
+        if (port._serial) {
+          this._setSerial(port._serial);
+        } else {
+          this._setSerial(new Serial(port));
+        }
+        try {
+          await this.connect(this._options);
+          return;
+        } catch (err) {}
+      }
+    }
+  }
+
   get connected() {
     return this._connected;
   }
 
   disconnect() {
+    this._connected = false;
     return this.serial.close();
   }
 
@@ -258,7 +287,7 @@ export class MPYBoard {
     await this.stop();
     // Hardware reboot
     await this.enterRawRepl();
-    await this.writeAndReadUntil('import machine\nmachine.reset()');
+    await this.writeAndReadUntil('import time\ntime.sleep(0.5)\nimport machine\nmachine.reset()');
     await this.writeAndReadUntil(CTRL_D);
   }
 
@@ -478,6 +507,10 @@ export class ESP32BLEMPYBoard extends MPYBoard {
         this._setSerial(serial);
       }
     });
+  }
+
+  reconnect() {
+    return this.connect();
   }
 
   get connected() {

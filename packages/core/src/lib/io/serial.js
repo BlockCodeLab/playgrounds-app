@@ -29,18 +29,16 @@ export class Serial extends EventEmitter {
   }
 
   async readLoop() {
-    try {
-      const { value, done } = await this._reader.read();
-      if (value) {
-        this.emit('data', value);
-      }
-      if (done) {
-        this._reader.releaseLock();
-      } else {
-        this.readLoop();
-      }
-    } catch (err) {
-      this.emit('error', err);
+    const { value, done } = await this._reader.read();
+    if (value) {
+      this.emit('data', value);
+    }
+    if (done) {
+      this._reader.releaseLock();
+    } else {
+      this.readLoop().catch((err) => {
+        this.emit('error', err);
+      });
     }
   }
 
@@ -54,7 +52,7 @@ export class Serial extends EventEmitter {
 
     this._reader = this.port.readable.getReader();
     this.emit('connect');
-    this.readLoop();
+    await this.readLoop();
   }
 
   async close(enableEvent = true) {
