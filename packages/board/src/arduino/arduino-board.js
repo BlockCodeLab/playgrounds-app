@@ -1,8 +1,9 @@
-import { sleepMs } from '@blockcode/utils';
 import { Serial } from '@blockcode/core';
+import { sleepMs } from '@blockcode/utils';
+
 import { bufferEqual } from '../lib/buffer-equal';
 import { mergeUint8Arrays } from '../lib/merge-uint8-arrays';
-import { BLESerial, BAUD_RATE_VALUE } from './ble-serial';
+import { BAUD_RATE_VALUE, BLESerial } from './ble-serial';
 import deviceFilters from './device-filters.yaml';
 
 // STK500 协议常量
@@ -23,7 +24,7 @@ const OK_RESPONSE = [Resp_STK_INSYNC, Resp_STK_OK];
 
 const BLE_SERVICE_UUID = '0000ffe0-0000-1000-8000-00805f9b34fb';
 
-const BLE_CHUNK_SIZE = 60;
+const DAT_CHUNK_SIZE = 64;
 const PAGE_SIZE = 128;
 const BAUD_RATE = 115200;
 
@@ -127,6 +128,7 @@ export class ArduinoBoard {
   }
 
   readUntil(ending, dataConsumer) {
+    let timer;
     return new Promise((resolve, reject) => {
       const queue = [];
       const ondata = (data) => {
@@ -136,14 +138,15 @@ export class ArduinoBoard {
           }
           dataConsumer?.(data);
         }
+
         if (bufferEqual(ending, queue)) {
-          clearTimeout(this._timer);
+          clearTimeout(timer);
           this.serial.off('data', ondata);
           resolve(queue);
         }
       };
 
-      this._timer = setTimeout(() => {
+      timer = setTimeout(() => {
         this.serial.off('data', ondata);
         reject(new Error('Timeout waiting for response'));
       }, this.timeout);
@@ -152,17 +155,14 @@ export class ArduinoBoard {
     });
   }
 
-  writeAndReadUntil(cmd, expect, dataConsumer) {
-    return new Promise(async (resolve, reject) => {
-      if (expect) {
-        this.readUntil(expect, dataConsumer).then(resolve).catch(reject);
-      }
-      await this.serial.write(cmd, 'binary');
-      await sleepMs(10);
-      if (!expect) {
-        resolve();
-      }
-    });
+  async writeAndReadUntil(cmd, expect, dataConsumer) {
+    await this.serial.write(cmd, 'binary');
+    let out;
+    if (expect) {
+      out = await this.readUntil(expect, dataConsumer);
+    }
+    await sleepMs(10);
+    return out;
   }
 
   async getSync() {
@@ -220,17 +220,25 @@ export class ArduinoBoard {
   async loadPage(bytes) {
     const bytes_low = bytes.length & 0xff;
     const bytes_high = bytes.length >> 8;
-    const cmd = mergeUint8Arrays(
-      new Uint8Array([Cmnd_STK_PROG_PAGE, bytes_high, bytes_low, 0x46]),
-      bytes,
-      new Uint8Array([Sync_CRC_EOP]),
-    );
+    const cmd = new Uint8Array([Cmnd_STK_PROG_PAGE, bytes_high, bytes_low, 0x46]);
+    await this.serial.write(cmd, 'binary');
+
+    // 数据切分
+    let i = 0;
+    while (i < bytes.length) {
+      const splitLength = Math.min(DAT_CHUNK_SIZE, bytes.length - i);
+      const chunk = bytes.slice(i, i + splitLength);
+      await this.serial.write(new Uint8Array(chunk), 'binary');
+      await sleepMs(1);
+      i += splitLength;
+    }
+
+    const cmd2 = new Uint8Array([Sync_CRC_EOP]);
     const okResp = new Uint8Array(OK_RESPONSE);
-    const out = await this.writeAndReadUntil(cmd, okResp);
+    const out = await this.writeAndReadUntil(cmd2, okResp);
     if (!out) {
       throw new Error('stk500 load page error');
     }
-    return out;
   }
 
   async upload(data, progress = function () {}) {
@@ -257,10 +265,10 @@ export class ArduinoBoard {
     // 下载前置处理
     await prepare?.();
 
-    await this.serial.setSignals({
-      dataTerminalReady: true,
-      // requestToSend: true,
-    });
+    await this.serial.setSignals({ dataTerminalReady: false });
+    await sleepMs(50);
+    await this.serial.setSignals({ dataTerminalReady: true, requestToSend: false });
+    // await sleepMs(100);
 
     await this.getSync();
     await this.enterProgMode();
@@ -319,29 +327,6 @@ export class ArduinoBLEBoard extends ArduinoBoard {
       this._baudRate = baudRate;
     }
     await this.serial.sendATMessage('AT+TARGE_RESET');
-  }
-
-  async loadPage(bytes) {
-    const bytes_low = bytes.length & 0xff;
-    const bytes_high = bytes.length >> 8;
-    const cmd = new Uint8Array([Cmnd_STK_PROG_PAGE, bytes_high, bytes_low, 0x46]);
-    await this.serial.write(cmd, 'binary');
-
-    // BLE 数据切分
-    let i = 0;
-    while (i < bytes.length) {
-      const splitLength = Math.min(BLE_CHUNK_SIZE, bytes.length - i);
-      const chunk = bytes.slice(i, i + splitLength);
-      await this.serial.write(new Uint8Array(chunk), 'binary');
-      i += splitLength;
-    }
-
-    const cmd2 = new Uint8Array([Sync_CRC_EOP]);
-    const okResp = new Uint8Array(OK_RESPONSE);
-    const out = await this.writeAndReadUntil(cmd2, okResp);
-    if (!out) {
-      throw new Error('stk500 load page error');
-    }
   }
 
   async put(data, progress) {

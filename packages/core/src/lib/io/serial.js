@@ -1,5 +1,7 @@
 import { EventEmitter } from 'node:events';
 
+import { sleepMs } from '@blockcode/utils';
+
 const encoder = new TextEncoder();
 
 export class Serial extends EventEmitter {
@@ -28,18 +30,22 @@ export class Serial extends EventEmitter {
     return this.port.getInfo();
   }
 
-  async readLoop() {
-    const { value, done } = await this._reader.read();
-    if (value) {
-      this.emit('data', value);
-    }
-    if (done) {
-      this._reader.releaseLock();
-    } else {
-      this.readLoop().catch((err) => {
+  readLoop() {
+    return this._reader
+      .read()
+      .then(({ value, done }) => {
+        if (value) {
+          this.emit('data', value);
+        }
+        if (done) {
+          return this._reader.releaseLock();
+        } else {
+          return this.readLoop();
+        }
+      })
+      .catch((err) => {
         this.emit('error', err);
       });
-    }
   }
 
   async open(options) {
@@ -52,7 +58,7 @@ export class Serial extends EventEmitter {
 
     this._reader = this.port.readable.getReader();
     this.emit('connect');
-    await this.readLoop();
+    this.readLoop();
   }
 
   async close(enableEvent = true) {
@@ -73,9 +79,10 @@ export class Serial extends EventEmitter {
     data = encoding === 'text' ? encoder.encode(data) : data;
     try {
       await writer.write(data);
-      return writer.releaseLock();
     } catch (err) {
       this.emit('error', err);
+    } finally {
+      return writer.releaseLock();
     }
   }
 

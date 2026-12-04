@@ -116,6 +116,7 @@ export class MPYBoard {
   }
 
   async reconnect(savedInfo) {
+    let retry = 0;
     for (let i = 0; i < 10; i++) {
       await sleepMs(500);
       const ports = await navigator.serial.getPorts();
@@ -131,7 +132,7 @@ export class MPYBoard {
         }
         try {
           await this.connect(this._options);
-          return;
+          if (retry++ > 1) return;
         } catch (err) {}
       }
     }
@@ -155,6 +156,7 @@ export class MPYBoard {
   }
 
   readUntil(ending, dataConsumer) {
+    let timer;
     return new Promise((resolve, reject) => {
       let buff = '';
       const fn = (data) => {
@@ -163,13 +165,13 @@ export class MPYBoard {
           dataConsumer?.(data);
         }
         if (buff.indexOf(ending) !== -1) {
-          clearTimeout(this._timer);
+          clearTimeout(timer);
           this.serial.off('data', fn);
           resolve(buff);
         }
       };
 
-      this._timer = setTimeout(() => {
+      timer = setTimeout(() => {
         this.serial.off('data', fn);
         if (this.connected) {
           reject(new Error('Timeout waiting for response'));
