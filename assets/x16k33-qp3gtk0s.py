@@ -1,5 +1,13 @@
 from micropython import const
 
+_DISPLAY_ON: int = const(0x81)
+_DISPLAY_OFF: int = const(0x80)
+_SYSTEM_ON: int = const(0x21)
+_SYSTEM_OFF: int = const(0x20)
+_DISPLAY_ADDRESS: int = const(0x00)
+_CMD_BRIGHTNESS: int = const(0xE0)
+_CMD_BLINK: int = const(0x81)
+
 
 class X16k33:
     DEFAULT_I2C_ADDRESS: int = const(0x70)
@@ -8,14 +16,6 @@ class X16k33:
     BLINK_RATE_2_HZ: int = const(1)
     BLINK_RATE_1_HZ: int = const(2)
     BLINK_RATE_HALF_HZ: int = const(3)
-
-    _DISPLAY_ON: int = const(0x81)
-    _DISPLAY_OFF: int = const(0x80)
-    _SYSTEM_ON: int = const(0x21)
-    _SYSTEM_OFF: int = const(0x20)
-    _DISPLAY_ADDRESS: int = const(0x00)
-    _CMD_BRIGHTNESS: int = const(0xE0)
-    _CMD_BLINK: int = const(0x81)
 
     def __init__(self, i2c, i2c_address: int = DEFAULT_I2C_ADDRESS) -> None:
         """
@@ -75,6 +75,11 @@ class X16k33:
             value: Value to set
         """
         self._data[position] = value
+
+    def __getitem__(self, position) -> int:
+        """Get display buffer byte at given position"""
+
+        return self._data[position]
 
     def write(self) -> None:
         """Update display with buffer contents"""

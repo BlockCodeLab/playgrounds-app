@@ -2,6 +2,29 @@ from machine import I2C, Pin
 from micropython import const
 from x16k33 import X16k33
 
+_NUMBER_TABLE: tuple = const(
+    (
+        0x3F,  # 0
+        0x06,  # 1
+        0x5B,  # 2
+        0x4F,  # 3
+        0x66,  # 4
+        0x6D,  # 5
+        0x7D,  # 6
+        0x07,  # 7
+        0x7F,  # 8
+        0x6F,  # 9
+        0x77,  # A
+        0x7C,  # b
+        0x39,  # C
+        0x5E,  # d
+        0x79,  # e
+        0x71,  # F
+    )
+)
+_DIGIT_NUMBER: int = const(4)
+_COLON_POSITION: int = const(2)
+
 
 def get_decimal_places(num):
     num_str = f"{float(num):.4f}"  # 精度 4 位小数
@@ -15,33 +38,20 @@ def get_decimal_places(num):
 class Decimal(X16k33):
     """Class for controlling four digit seven segment LED modules based on X16k33 LED driver"""
 
-    _NUMBER_TABLE: tuple = const(
-        (
-            0x3F,  # 0
-            0x06,  # 1
-            0x5B,  # 2
-            0x4F,  # 3
-            0x66,  # 4
-            0x6D,  # 5
-            0x7D,  # 6
-            0x07,  # 7
-            0x7F,  # 8
-            0x6F,  # 9
-            0x77,  # A
-            0x7C,  # b
-            0x39,  # C
-            0x5E,  # d
-            0x79,  # e
-            0x71,  # F
-        )
-    )
-    _DIGIT_NUMBER: int = const(4)
-    _COLON_POSITION: int = const(2)
-
     def __init__(self, i2c) -> None:
         """Construct four digit LED instance"""
         super().__init__(i2c)
         self.brightness(8)
+
+    def show_dot(self, position: int, dot: bool = True) -> None:
+        """Show or hide decimal point at given position
+
+        Parameters:
+        position: Digit position 0-3
+        dot: Show decimal point (default True)
+        """
+        self[self._digit_buffer_position(position)] |= dot << 7
+        self.write()
 
     def show_colon(self, show: bool) -> None:
         """Display/hide colon at configured position
@@ -60,6 +70,7 @@ class Decimal(X16k33):
         number: Digit value, 0-F
         dot: Show decimal point (default False)
         """
+        number = min(max(0, number), 0xF)
         self[self._digit_buffer_position(position)] = _NUMBER_TABLE[number] | (dot << 7)
         self.write()
 

@@ -2,6 +2,27 @@ from machine import I2C, Pin
 from micropython import const
 from tm1650 import TM1650
 
+_NUMBER_TABLE: tuple = const(
+    (
+        0x3F,  # 0
+        0x06,  # 1
+        0x5B,  # 2
+        0x4F,  # 3
+        0x66,  # 4
+        0x6D,  # 5
+        0x7D,  # 6
+        0x07,  # 7
+        0x7F,  # 8
+        0x6F,  # 9
+        0x77,  # A
+        0x7C,  # b
+        0x39,  # C
+        0x5E,  # d
+        0x79,  # e
+        0x71,  # F
+    )
+)
+
 
 def get_decimal_places(num):
     num_str = f"{float(num):.4f}"  # 精度 4 位小数
@@ -14,27 +35,6 @@ def get_decimal_places(num):
 
 class Decimal(TM1650):
     """Class for controlling four digit seven segment LED modules based on TM1650 LED driver"""
-
-    _NUMBER_TABLE: tuple = const(
-        (
-            0x3F,  # 0
-            0x06,  # 1
-            0x5B,  # 2
-            0x4F,  # 3
-            0x66,  # 4
-            0x6D,  # 5
-            0x7D,  # 6
-            0x07,  # 7
-            0x7F,  # 8
-            0x6F,  # 9
-            0x77,  # A
-            0x7C,  # b
-            0x39,  # C
-            0x5E,  # d
-            0x79,  # e
-            0x71,  # F
-        )
-    )
 
     def show_dot(self, position: int, dot: bool = True) -> None:
         """Show or hide decimal point at given position
@@ -54,6 +54,7 @@ class Decimal(TM1650):
         number: Digit value, 0-F
         dot: Show decimal point (default False)
         """
+        number = min(max(0, number), 0xF)
         self[position] = _NUMBER_TABLE[number] | (dot << 7)
         self.write()
 

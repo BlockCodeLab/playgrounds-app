@@ -1,10 +1,10 @@
 from micropython import const
 
+_CMD_I2C_ADDRESS: int = const(0x24)
+_DISPLAY_I2C_ADDRESSES = (0x34, 0x35, 0x36, 0x37)
+
 
 class TM1650:
-    _CMD_I2C_ADDRESS: int = const(0x24)
-    _DISPLAY_I2C_ADDRESSES = (0x34, 0x35, 0x36, 0x37)
-
     def __init__(self, i2c) -> None:
         """Construct class, initialize display"""
         self._i2c = i2c
